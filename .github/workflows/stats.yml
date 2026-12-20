@@ -28,12 +28,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
 
@@ -42,15 +42,18 @@ jobs:
           # 优先用 admin PAT（traffic 端点需要 push 权限）；没配就用默认 token
           GH_TOKEN: ${{ secrets.STATS_PAT || secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-        run: node .github/scripts/collect.mjs --out .stats-out
+        run: node .github/scripts/collect.mjs --out stats-out
+
+      - name: List snapshot files
+        run: ls -la stats-out
 
       - name: Upload raw snapshot (auto-deleted after 30 days)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stats-raw-${{ github.run_id }}
-          path: .stats-out/
+          path: stats-out/
           retention-days: 30
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Publish to stats branch
         env:
@@ -68,8 +71,8 @@ jobs:
           fi
 
           node .github/scripts/render.mjs \
-            --row .stats-out/row.json \
-            --feedback .stats-out/feedback.json \
+            --row stats-out/row.json \
+            --feedback stats-out/feedback.json \
             --stats-dir "$STATS_DIR"
 
           cd "$STATS_DIR"

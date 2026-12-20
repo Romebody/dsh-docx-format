@@ -9,7 +9,7 @@
  *   4) 生成的 README.md 只展示最近 13 周 + 月度表，避免文件无限变长。
  *
  * 用法：
- *   node .github/scripts/render.mjs --row .stats-out/row.json --feedback .stats-out/feedback.json --stats-dir <stats 分支工作区>
+ *   node .github/scripts/render.mjs --row stats-out/row.json --feedback stats-out/feedback.json --stats-dir <stats 分支工作区>
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -22,8 +22,8 @@ function arg(name, dflt = undefined) {
   return v && !v.startsWith('--') ? v : true;
 }
 
-const ROW = String(arg('row', '.stats-out/row.json'));
-const FB = String(arg('feedback', '.stats-out/feedback.json'));
+const ROW = String(arg('row', 'stats-out/row.json'));
+const FB = String(arg('feedback', 'stats-out/feedback.json'));
 const DIR = String(arg('stats-dir', '.'));
 
 const KEEP_WEEKS = 13;

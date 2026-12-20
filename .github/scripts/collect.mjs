@@ -9,8 +9,8 @@
  *   - --offline 用本地 fixture 回放，便于测试与复现。
  *
  * 用法：
- *   node .github/scripts/collect.mjs --out .stats-out
- *   node .github/scripts/collect.mjs --out .stats-out --offline _test/fixtures/stats.json
+ *   node .github/scripts/collect.mjs --out stats-out
+ *   node .github/scripts/collect.mjs --out stats-out --offline _test/fixtures/stats.json
  *
  * 环境变量：
  *   GH_TOKEN / GITHUB_TOKEN   访问令牌（read: repo / issues）
@@ -30,7 +30,7 @@ function arg(name, dflt = undefined) {
   return v && !v.startsWith('--') ? v : true;
 }
 
-const OUT = String(arg('out', '.stats-out'));
+const OUT = String(arg('out', 'stats-out'));
 const OFFLINE = arg('offline', null);
 const REPO = process.env.REPO || 'Romebody/dsh-docx-format';
 const TOKEN = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';

@@ -26,3 +26,6 @@ desktop.ini
 .env
 .env.*
 *.pem
+
+# 每周统计采集的中间产物（本地跑 collect.mjs 时）
+stats-out/
