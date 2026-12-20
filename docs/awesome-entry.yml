@@ -2,7 +2,7 @@ url: https://github.com/Romebody/dsh-docx-format
 name: Romebody/dsh-docx-format
 category: docs
 # 预构建 tgz（资产名不带版本号，latest/download 才能长期有效）
-# 已在 npm 发布为 dsh-docx-format@1.0.0，市场会优先走 registry 安装；
+# 已在 npm 发布为 dsh-docx-format，市场会优先走 registry 安装；
 # 下面这行是 tarball 兜底，registry 不可用时回退到 GitHub Release。
 tarball: https://github.com/Romebody/dsh-docx-format/releases/latest/download/dsh-docx-format.tgz
 description:

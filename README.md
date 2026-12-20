@@ -317,7 +317,7 @@ dsh plugin --profile <profile> add dsh-docx-format
 收录进插件市场后，也可以直接在市场里搜 `docx` 点安装。
 
 ⚠️ 包里有**两条** patch 行：`dsh-docx-format`（主插件）与 `dsh-docx-format-strict`（严格公文格式组件行）。
-后者是独立包，已作为**依赖**写进主包的 `package.json`（`"dsh-docx-format-strict": "1.0.0"`），
+后者是独立包（自带 README，见 `strict-switch/README.md`），已作为**依赖**写进主包的 `package.json`（`"dsh-docx-format-strict": "^1.0.1"`），
 所以 `npm i dsh-docx-format`（或市场一键安装）会把它一起装上，插件页「包含的组件」会显示两行，
 第二行就是那颗持久开关。排版功能不依赖它——即使它加载失败，严格档仍可用「会话里说请求词」这条临时入口。
 
@@ -427,7 +427,7 @@ dsh-docx-format/
 ├── lib/docxfmt.py      # 排版引擎（apply/check，命令行可用）
 ├── lib/fontcheck.py    # 字体检测/授权/下载/安装（纯标准库）
 ├── cordis.patch.yml    # bundle patch（insert 两行：主插件 + 严格公文格式组件行）
-├── strict-switch/      # 独立包 dsh-docx-format-strict：只提供「组件行 + 启用开关」
+├── strict-switch/      # 独立包 dsh-docx-format-strict：只提供「组件行 + 启用开关」，有自己的 README.md
 ├── locale/zh.json      # 展示文案
 ├── locale/en.json
 ├── icon.svg

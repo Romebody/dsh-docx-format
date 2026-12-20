@@ -1,12 +1,13 @@
 {
   "name": "dsh-docx-format-strict",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Component row for dsh-docx-format: its enable switch selects the strict official-document font tier (GB2312).",
   "main": "./lib/index.js",
   "files": [
     "lib",
     "locale",
+    "README.md",
     "package.json"
   ],
   "keywords": [
