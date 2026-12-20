@@ -248,10 +248,76 @@ def _match(installed, want, strict=False):
     return None
 
 
+def _fs_type(path):
+    """读 sfnt/ttc 的 OS/2.fsType（嵌入许可位）。读不到返回 None。"""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(12)
+            if len(head) < 12:
+                return None
+            if head[:4] == b"ttcf":
+                fh.seek(12)
+                off = int.from_bytes(fh.read(4), "big")
+            else:
+                off = 0
+            fh.seek(off + 4)
+            num = int.from_bytes(fh.read(2), "big")
+            if not num or num > 512:
+                return None
+            fh.seek(off + 12)
+            directory = fh.read(num * 16)
+            for i in range(num):
+                rec = directory[i * 16:(i + 1) * 16]
+                if len(rec) < 16 or rec[:4] != b"OS/2":
+                    continue
+                table_off = int.from_bytes(rec[8:12], "big")
+                fh.seek(table_off + 8)
+                raw = fh.read(2)
+                return int.from_bytes(raw, "big") if len(raw) == 2 else None
+    except Exception:                                      # noqa: BLE001
+        return None
+    return None
+
+
+# (位, level, 可编辑嵌入, 说明)；0x0001 单独判（禁嵌入）
+_EMBED_BITS = (
+    (0x0002, "print", False, "仅允许只读/打印嵌入"),
+    (0x0004, "editable", True, "允许可编辑嵌入"),
+    (0x0008, "installable", True, "允许安装式嵌入（禁止子集）"),
+    (0x0100, "bitmap", False, "仅允许位图嵌入"),
+)
+
+
+def embed_info(path):
+    """给一个字体文件判「能不能嵌入、能不能可编辑嵌入」。
+
+    返回 dict：fsType / level / editable / embeddable / note
+    level ∈ editable | installable | print | bitmap | restricted | unknown
+    """
+    fs = _fs_type(path)
+    if fs is None:
+        return {"fsType": None, "level": "unknown", "editable": None,
+                "embeddable": None, "note": "读不到嵌入许可位"}
+    shown = "0x%04X" % fs
+    if fs == 0:
+        return {"fsType": shown, "level": "installable", "editable": True,
+                "embeddable": True, "note": "无嵌入限制"}
+    if fs & 0x0001:
+        return {"fsType": shown, "level": "restricted", "editable": False,
+                "embeddable": False, "note": "禁止嵌入"}
+    for bit, level, editable, note in _EMBED_BITS:
+        if fs & bit:
+            return {"fsType": shown, "level": level, "editable": editable,
+                    "embeddable": True, "note": note}
+    return {"fsType": shown, "level": "unknown", "editable": None,
+            "embeddable": None, "note": "未识别的嵌入许可位"}
+
+
 def check(cfg, *, with_consent=True):
     """检测缺哪些字体。**不联网**。
 
-    返回 dict：ok / required / found / missing / platform / installDir / hint
+    返回 dict：ok / required / found / missing / platform / installDir /
+    hint / embed / embedWarnings
     missing 非空且未授权时附带 consentRequired。
     """
     req = required_fonts(cfg)
@@ -273,7 +339,18 @@ def check(cfg, *, with_consent=True):
         "missing": missing,
         "installDir": install_dir(),
         "hint": "",
+        "embed": {},
+        "embedWarnings": [],
     }
+    for name, path in found.items():
+        out["embed"][name] = embed_info(path)
+    for name in req:
+        item = out["embed"].get(name)
+        if item and item.get("editable") is False:
+            out["embedWarnings"].append(
+                "字体「%s」%s（fsType %s）：导出 PDF 后该字体文字不进入文字层，"
+                "屏幕与打印正常但不可选中/搜索；需要可复制的 PDF 请切严格档或换字体。"
+                % (name, item.get("note") or "嵌入受限", item.get("fsType") or "?"))
     if missing:
         out["hint"] = ("缺 %d 个字体；可先 `--fonts` 看清单，"
                        "授权后 `--install-fonts --preset gongwen --yes` 安装。"
@@ -812,8 +889,17 @@ def _cli(argv=None):
             print("平台：%s    安装目录：%s" % (info["platform"], info["installDir"]))
             for name in info["required"]:
                 hit = info["found"].get(name)
-                print("  %s %s%s" % ("OK  " if hit else "缺失", name,
-                                     "" if hit else "   ← %s" % _suggest(name)))
+                emb = (info.get("embed") or {}).get(name) or {}
+                tag = ""
+                if emb.get("editable") is False:
+                    tag = "   [嵌入：%s，导 PDF 丢文字层]" % (emb.get("note") or "受限")
+                elif emb.get("editable") is True and emb.get("note"):
+                    tag = "   [嵌入：%s]" % emb["note"]
+                print("  %s %s%s%s" % ("OK  " if hit else "缺失", name,
+                                       "" if hit else "   ← %s" % _suggest(name),
+                                       tag))
+            for line in (info.get("embedWarnings") or []):
+                print("  ! %s" % line)
             if info["missing"]:
                 print("\n%s" % info["hint"])
                 cr = info.get("consentRequired") or {}

@@ -2510,6 +2510,11 @@ def check_fonts(report, cfg):
         info = fontcheck.check(cfg)
     except Exception:                                      # noqa: BLE001
         return None
+    embed_warn = info.get("embedWarnings") or []
+    if embed_warn:
+        for line in embed_warn:
+            report.warnings.append(line)
+        report.stats["fontEmbedWarnings"] = len(embed_warn)
     if not info.get("missing"):
         return info
     cr = info.get("consentRequired") or {}
@@ -2902,7 +2907,15 @@ def _fonts_cli(args, cfg):
                   % (info["platform"], info["installDir"]))
             for name in info["required"]:
                 hit = info["found"].get(name)
-                print("  %-4s %s" % ("OK" if hit else "缺失", name))
+                emb = (info.get("embed") or {}).get(name) or {}
+                tag = ""
+                if emb.get("editable") is False:
+                    tag = "   [嵌入：%s，导 PDF 丢文字层]" % (emb.get("note") or "受限")
+                elif emb.get("editable") is True and emb.get("note"):
+                    tag = "   [嵌入：%s]" % emb["note"]
+                print("  %-4s %s%s" % ("OK" if hit else "缺失", name, tag))
+            for line in (info.get("embedWarnings") or []):
+                print("  ! %s" % line)
             if info["missing"]:
                 cr = info.get("consentRequired") or {}
                 print("")
